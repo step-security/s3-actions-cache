@@ -1,0 +1,12 @@
+{
+  "$comment": "Managed automatically when syncing with upstream. Do not edit by hand.",
+  "schema_version": 1,
+  "onboarding_type": "copied",
+  "action_type": "node",
+  "upstream": {
+    "repository": "tespkg/actions-cache",
+    "synced_tag": "v1.10.2",
+    "synced_commit": "e07e2d4953dc8c020d447363e5064e36d04f3cf9",
+    "archived": false
+  }
+}
