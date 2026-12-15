@@ -11,6 +11,7 @@ import {
   getInputAsBoolean,
   isGhes,
   newMinio,
+  removeTempDirectory,
   setCacheHitOutput,
   setCacheMatchedKeyOutput,
   setCacheSizeOutput,
@@ -31,7 +32,9 @@ async function restoreCache() {
     const paths = getInputAsArray("path");
     const restoreKeys = getInputAsArray("restore-keys");
     const lookupOnly = getInputAsBoolean("lookup-only");
+    const cleanTemp = getInputAsBoolean("clean-temp");
 
+    let archiveFolder: string | undefined;
     try {
       // Inputs are re-evaluted before the post action, so we want to store the original values
       core.saveState(State.PrimaryKey, key);
@@ -53,10 +56,8 @@ async function restoreCache() {
 
       const compressionMethod = await utils.getCompressionMethod();
       const cacheFileName = utils.getCacheFileName(compressionMethod);
-      const archivePath = path.join(
-        await utils.createTempDirectory(),
-        cacheFileName,
-      );
+      archiveFolder = await utils.createTempDirectory();
+      const archivePath = path.join(archiveFolder, cacheFileName);
 
       const { item: obj, matchingKey } = await findObject(
         mc,
@@ -118,6 +119,10 @@ async function restoreCache() {
             core.info("Fallback cache restore failed");
           }
         }
+      }
+    } finally {
+      if (cleanTemp && archiveFolder) {
+        await removeTempDirectory(archiveFolder);
       }
     }
   } catch (e) {
