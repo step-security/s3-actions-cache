@@ -1,0 +1,39 @@
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+reason = "glob: dev-only dependency of jest, not bundled into dist/"
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+reason = "glob: dev-only dependency of jest, not bundled into dist/"
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+reason = "glob: dev-only dependency of jest, not bundled into dist/"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+reason = "minimatch: dev-only dependency of jest (via glob/test-exclude), not bundled into dist/"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+reason = "minimatch: dev-only dependency of jest (via glob/test-exclude), not bundled into dist/"
+
+[[IgnoredVulns]]
+id = "GHSA-qr28-fpjm-wq7f"
+reason = "decode-uri-component: unreachable, minio only uses query-string.stringify, not parse"
+
+[[IgnoredVulns]]
+id = "GHSA-vcc3-ghjq-m6fr"
+reason = "decode-uri-component: unreachable, minio only uses query-string.stringify, not parse"
+
+[[IgnoredVulns]]
+id = "GHSA-528h-pc64-c93x"
+reason = "stream-json: unreachable, only used by minio listenBucketNotification, which we don't call"
+
+[[IgnoredVulns]]
+id = "GHSA-hqr4-qq8f-hg3x"
+reason = "stream-json: unreachable, only used by minio listenBucketNotification, which we don't call"
+
+[[IgnoredVulns]]
+id = "GHSA-mjw6-4jj6-33hc"
+reason = "stream-json: unreachable, only used by minio listenBucketNotification, which we don't call"
