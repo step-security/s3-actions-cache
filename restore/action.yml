@@ -52,6 +52,10 @@ inputs:
     description: "Number of times to retry the minio operation in case of failure"
     required: false
     default: "3"
+  clean-temp:
+    description: "Delete the cache archive from RUNNER_TEMP after the restore or save. Without it, the archive stays on disk until the job ends"
+    required: false
+    default: "false"
   # zip-option:
   #   description: zip options
   #   required: false

@@ -23177,6 +23177,15 @@ RedirectableRequest.prototype._sanitizeOptions = function (options) {
   if (!options.headers) {
     options.headers = {};
   }
+  // Convert [header1, value1, header2, value2, …] to object
+  else if (Array.isArray(options.headers)) {
+    var headerList = options.headers;
+    options.headers = {};
+    for (var i = 0; i < headerList.length; i += 2) {
+      options.headers[headerList[i]] = headerList[i + 1];
+    }
+  }
+  // Ensure sensitive headers are always present
   if (!isArray(options.sensitiveHeaders)) {
     options.sensitiveHeaders = [];
   }
@@ -23576,7 +23585,7 @@ function isURL(value) {
 }
 
 function escapeRegex(regex) {
-  return regex.replace(/[\]\\/()*+?.$]/g, "\\$&");
+  return regex.replace(/[[\]\\/()*+?.^$|]/g, "\\$&");
 }
 
 // Exports
@@ -93481,6 +93490,8 @@ async function restoreCache() {
         const paths = (0, utils_1.getInputAsArray)("path");
         const restoreKeys = (0, utils_1.getInputAsArray)("restore-keys");
         const lookupOnly = (0, utils_1.getInputAsBoolean)("lookup-only");
+        const cleanTemp = (0, utils_1.getInputAsBoolean)("clean-temp");
+        let archiveFolder;
         try {
             // Inputs are re-evaluted before the post action, so we want to store the original values
             core.saveState(state_1.State.PrimaryKey, key);
@@ -93491,7 +93502,8 @@ async function restoreCache() {
             const mc = (0, utils_1.newMinio)();
             const compressionMethod = await utils.getCompressionMethod();
             const cacheFileName = utils.getCacheFileName(compressionMethod);
-            const archivePath = path.join(await utils.createTempDirectory(), cacheFileName);
+            archiveFolder = await utils.createTempDirectory();
+            const archivePath = path.join(archiveFolder, cacheFileName);
             const { item: obj, matchingKey } = await (0, utils_1.findObject)(mc, bucket, key, restoreKeys, compressionMethod);
             core.debug("found cache object");
             (0, utils_1.saveMatchedKey)(matchingKey);
@@ -93538,6 +93550,11 @@ async function restoreCache() {
                         core.info("Fallback cache restore failed");
                     }
                 }
+            }
+        }
+        finally {
+            if (cleanTemp && archiveFolder) {
+                await (0, utils_1.removeTempDirectory)(archiveFolder);
             }
         }
     }
@@ -93628,6 +93645,7 @@ exports.listObjects = listObjects;
 exports.saveMatchedKey = saveMatchedKey;
 exports.isExactKeyMatch = isExactKeyMatch;
 exports.validateSubscription = validateSubscription;
+exports.removeTempDirectory = removeTempDirectory;
 exports.saveCache = saveCache;
 const utils = __importStar(__nccwpck_require__(98299));
 const core = __importStar(__nccwpck_require__(37484));
@@ -93815,6 +93833,17 @@ async function validateSubscription() {
         core.info('Timeout or API not reachable. Continuing to next step.');
     }
 }
+// removeTempDirectory deletes a directory made by createTempDirectory.
+// The runner deletes RUNNER_TEMP only when the job ends. A large archive can
+// fill the disk before then. The clean-temp input turns this on.
+async function removeTempDirectory(dir) {
+    try {
+        await fs.promises.rm(dir, { recursive: true, force: true });
+    }
+    catch (e) {
+        core.debug(`Failed to remove ${dir}: ${e.message}`);
+    }
+}
 async function saveCache(standalone) {
     try {
         await validateSubscription();
@@ -93827,6 +93856,8 @@ async function saveCache(standalone) {
         const key = standalone ? core.getInput("key", { required: true }) : core.getState(state_1.State.PrimaryKey);
         const useFallback = getInputAsBoolean("use-fallback");
         const paths = getInputAsArray("path");
+        const cleanTemp = getInputAsBoolean("clean-temp");
+        let archiveFolder;
         try {
             const mc = newMinio({
                 // Inputs are re-evaluted before the post action, so we want the original keys & tokens
@@ -93839,7 +93870,7 @@ async function saveCache(standalone) {
             const cachePaths = await utils.resolvePaths(paths);
             core.debug("Cache Paths:");
             core.debug(`${JSON.stringify(cachePaths)}`);
-            const archiveFolder = await utils.createTempDirectory();
+            archiveFolder = await utils.createTempDirectory();
             const cacheFileName = utils.getCacheFileName(compressionMethod);
             const archivePath = path_1.default.join(archiveFolder, cacheFileName);
             core.debug(`Archive Path: ${archivePath}`);
@@ -93866,6 +93897,11 @@ async function saveCache(standalone) {
             else {
                 core.debug("skipped fallback cache");
                 core.warning("Save s3 cache failed: " + e.message);
+            }
+        }
+        finally {
+            if (cleanTemp && archiveFolder) {
+                await removeTempDirectory(archiveFolder);
             }
         }
     }

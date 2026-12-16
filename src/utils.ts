@@ -262,6 +262,17 @@ export async function validateSubscription(): Promise<void> {
 }
 
 
+// removeTempDirectory deletes a directory made by createTempDirectory.
+// The runner deletes RUNNER_TEMP only when the job ends. A large archive can
+// fill the disk before then. The clean-temp input turns this on.
+export async function removeTempDirectory(dir: string): Promise<void> {
+  try {
+    await fs.promises.rm(dir, { recursive: true, force: true });
+  } catch (e) {
+    core.debug(`Failed to remove ${dir}: ${e.message}`);
+  }
+}
+
 export async function saveCache(standalone: boolean) {
   try {
     await validateSubscription();
@@ -275,7 +286,9 @@ export async function saveCache(standalone: boolean) {
     const key = standalone ? core.getInput("key", { required: true }) : core.getState(State.PrimaryKey);
     const useFallback = getInputAsBoolean("use-fallback");
     const paths = getInputAsArray("path");
+    const cleanTemp = getInputAsBoolean("clean-temp");
 
+    let archiveFolder: string | undefined;
     try {
       const mc = newMinio({
         // Inputs are re-evaluted before the post action, so we want the original keys & tokens
@@ -290,7 +303,7 @@ export async function saveCache(standalone: boolean) {
       core.debug("Cache Paths:");
       core.debug(`${JSON.stringify(cachePaths)}`);
 
-      const archiveFolder = await utils.createTempDirectory();
+      archiveFolder = await utils.createTempDirectory();
       const cacheFileName = utils.getCacheFileName(compressionMethod);
       const archivePath = path.join(archiveFolder, cacheFileName);
 
@@ -318,6 +331,10 @@ export async function saveCache(standalone: boolean) {
       } else {
         core.debug("skipped fallback cache");
         core.warning("Save s3 cache failed: " + e.message);
+      }
+    } finally {
+      if (cleanTemp && archiveFolder) {
+        await removeTempDirectory(archiveFolder);
       }
     }
   } catch (e) {
