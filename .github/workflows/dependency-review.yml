@@ -24,6 +24,6 @@ jobs:
       - name: 'Checkout Repository'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: 'Dependency Review'
-        uses: actions/dependency-review-action@67d4f4bd7a9b17a0db54d2a7519187c65e339de8 # v4
+        uses: actions/dependency-review-action@d97f3e68362906bfaac5f3aae155655d0ee17f4b # v4
         with:
           allow-ghsas: GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c, GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249
